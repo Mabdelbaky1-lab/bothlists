@@ -159,7 +159,7 @@ kbd { font: 600 0.9375rem/1 var(--sans); border: 1.5px solid currentColor; borde
 .match .link { white-space: nowrap; color: var(--ink) }
 .matches, .singles { list-style: none; margin: 0; padding: 0 }
 .single .also { display: block; font-weight: 600 }
-.singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px }
+.singles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px }
 .single { background: var(--tile); border-radius: 14px; box-shadow: 0 4px 0 var(--edge); padding: 12px 20px 14px; }
 .single b { font-weight: 600; font-size: 1.125rem; display: block }
 .empty { color: var(--ink-2); padding: 26px 0 } .hits .empty { padding: 6px 0 }

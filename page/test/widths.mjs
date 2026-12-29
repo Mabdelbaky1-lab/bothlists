@@ -1,7 +1,8 @@
 // Does anything stick out, get too small or too pale? Every state, eight widths, both languages, light and dark.   node page/test/widths.mjs [browser] [part of a name]
 import path from 'node:path'
 import { SAY, run } from './person.mjs'
-const WIDTHS = [320, 390, 600, 768, 900, 1100, 1360, 1920]
+// 305 is a window of 320 with a classic scroll bar, as on Linux and on many Windows computers
+const WIDTHS = [305, 320, 390, 600, 768, 900, 1100, 1360, 1920]
 const LOOK = `
 const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth, out = [], who = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '')) + ' "' + flat(e.innerText ?? '').slice(0, 30) + '"'
 if (wide > 0) out.push('sticks out by ' + wide)
@@ -28,16 +29,16 @@ for (const lang of ['en', 'ar']) for (const dark of [false, true]) parts[`${lang
   const p = await person({ lang, dark })
   const all = async (state, widths = WIDTHS) => { for (const w of widths) { await p.page.size(w, 860); ok(`${state}, ${w} wide`, await p.js(LOOK), []) } }
   await all('start')
-  await p.press(SAY.paste, '#half-a'); await all('paste', [320, 768, 1360]); await p.press(SAY.cancel, '#half-a')
-  await p.page.file('#file-b', path.join(folder, 'old.xls')); await p.js(`await until(() => $('#half-b .error'))`); await all('wrong file', [320, 768])
-  await p.file('a', path.join(folder, 'staff.xlsx')); await p.file('b', path.join(folder, 'bank.csv')); await all('two files', [320, 768, 1360]); await p.press('#open-columns'); await all('columns')
-  await p.compare(); await all('own lists', [320, 768, 1360]); await p.open({ fresh: true })
+  await p.press(SAY.paste, '#half-a'); await all('paste', [305, 320, 768, 1360]); await p.press(SAY.cancel, '#half-a')
+  await p.page.file('#file-b', path.join(folder, 'old.xls')); await p.js(`await until(() => $('#half-b .error'))`); await all('wrong file', [305, 320, 768])
+  await p.file('a', path.join(folder, 'staff.xlsx')); await p.file('b', path.join(folder, 'bank.csv')); await all('two files', [305, 320, 768, 1360]); await p.press('#open-columns'); await all('columns')
+  await p.compare(); await all('own lists', [305, 320, 768, 1360]); await p.open({ fresh: true })
   await p.press(SAY.example); await p.result(); await all('question')
   for (const group of ['same', 'a', 'b']) { await p.group(group); await all(group) }
-  await p.touch(`$('[id^="find-b-"]')`, 'match by hand'); await p.js(`await until(() => $('button.hit, .hit'), 'rows to choose from')`); await all('by hand', [320, 768, 1360]); await p.press('#hand-close')
-  await p.group('same'); await p.press('#part-differs'); await all('what differs'); await p.press('#open-ties'); await all('which columns', [320, 768, 1360])
-  await p.group('look'); await p.answerAll(); await all('no more questions', [320, 768, 1360])
-  await p.open({ fresh: true }); await p.press('#example-n'); await p.result(); await all('invoices', [320, 768, 1360])
+  await p.touch(`$('[id^="find-b-"]')`, 'match by hand'); await p.js(`await until(() => $('button.hit, .hit'), 'rows to choose from')`); await all('by hand', [305, 320, 768, 1360]); await p.press('#hand-close')
+  await p.group('same'); await p.press('#part-differs'); await all('what differs'); await p.press('#open-ties'); await all('which columns', [305, 320, 768, 1360])
+  await p.group('look'); await p.answerAll(); await all('no more questions', [305, 320, 768, 1360])
+  await p.open({ fresh: true }); await p.press('#example-n'); await p.result(); await all('invoices', [305, 320, 768, 1360])
   await p.open({ fresh: true }); await p.pasted(['Khalid Yousef Al-Shammari', 'Priya Menon'], [['Name', 'Department'], ...['Stock', 'Sales', 'Repairs'].map(d => ['خالد يوسف الشمري', d]), ['Priya Menon', 'Sales']]); await all('several rows on one tile')
 }
 await run(parts)

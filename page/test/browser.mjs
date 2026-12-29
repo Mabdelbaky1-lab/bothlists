@@ -116,24 +116,27 @@ async function webkit() {
   }
 }
 
-/** Firefox has no small windows, so the page stands in a frame of the wanted size (frame.html of serve.mjs). */
+/** Firefox has no small windows, so the page stands in a frame of the wanted size (frame.html of serve.mjs). One geckodriver holds one window, so every page gets its own. */
 async function firefox() {
-  const port = await new Promise(done => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)) }) })
-  const program = process.env.DRIVER_PATH || path.join(process.env.GECKOWEBDRIVER || '', 'geckodriver')
-  const child = spawn(program, ['--port', String(port), '--log', 'error'], { stdio: ['ignore', 'ignore', 'inherit'] }), root = `http://127.0.0.1:${port}`
-  let trouble; child.on('error', error => { trouble = error })
-  const ask = async (method, way, body) => {
-    const { value } = await (await fetch(root + way, { method, headers: { 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify(body || {}) : undefined })).json()
-    if (value?.error) throw new Error(`${value.error}: ${String(value.message).slice(0, 500)}`)
-    return value
+  const program = process.env.DRIVER_PATH || path.join(process.env.GECKOWEBDRIVER || '', 'geckodriver'), open = new Set(); let version = 'firefox'
+  async function driver() {
+    const port = await new Promise(done => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)) }) })
+    const child = spawn(program, ['--port', String(port), '--websocket-port', '0', '--log', 'error'], { stdio: ['ignore', 'ignore', 'inherit'] }), root = `http://127.0.0.1:${port}`
+    let trouble; child.on('error', error => { trouble = error })
+    const ask = async (method, way, body) => {
+      const { value } = await (await fetch(root + way, { method, headers: { 'content-type': 'application/json' }, body: method === 'POST' ? JSON.stringify(body || {}) : undefined })).json()
+      if (value?.error) throw new Error(`${value.error}: ${String(value.message).slice(0, 500)}`)
+      return value
+    }
+    for (let i = 0; ; i++) try { await ask('GET', '/status'); break } catch (error) { if (trouble || i > 100) throw new Error(`${program} does not answer: ${(trouble ?? error).message}`); await pause(100) }
+    return { ask, child }
   }
-  for (let i = 0; ; i++) try { await ask('GET', '/status'); break } catch (error) { if (trouble || i > 100) throw new Error(`${program} does not answer: ${(trouble ?? error).message}`); await pause(100) }
-  const open = new Set(); let version = 'firefox'
   return {
-    kind: 'firefox', get version() { return version }, async stop() { for (const id of open) await ask('DELETE', '/session/' + id).catch(() => {}); child.kill() },
+    kind: 'firefox', get version() { return version }, async stop() { await Promise.all([...open].map(close => close())) },
     async page({ w = 1280, h = 800, dark = false, still = true } = {}) {
-      const { sessionId, capabilities } = await ask('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'], prefs: { 'ui.prefersReducedMotion': still ? 1 : 0, 'layout.css.prefers-color-scheme.content-override': dark ? 0 : 1 } } } } })
-      version = `${capabilities.browserName} ${capabilities.browserVersion}`; open.add(sessionId)
+      const { ask, child } = await driver(), close = async () => { open.delete(close); await ask('DELETE', '/session/' + sessionId).catch(() => {}); child.kill() }; let sessionId = 'none', capabilities; open.add(close);
+      ({ sessionId, capabilities } = await ask('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'], prefs: { 'ui.prefersReducedMotion': still ? 1 : 0, 'layout.css.prefers-color-scheme.content-override': dark ? 0 : 1 } } } } }))
+      version = `${capabilities.browserName} ${capabilities.browserVersion}`
       const s = (method, way, body) => ask(method, `/session/${sessionId}${way}`, body); let [fw, fh] = [w, h]
       await s('POST', '/timeouts', { script: 90000, pageLoad: 60000 }); await s('POST', '/window/rect', { width: Math.max(w, 600) + 40, height: h + 160 }).catch(() => {})
       const js = async code => {
@@ -148,7 +151,7 @@ async function firefox() {
         async key(key) { const value = KEYS[key]?.[1] ?? key; await s('POST', '/actions', { actions: [{ type: 'key', id: 'keys', actions: [{ type: 'keyDown', value }, { type: 'keyUp', value }] }] }) },
         async file(selector, ...files) { const box = await s('POST', '/element', { using: 'css selector', value: selector }); await s('POST', `/element/${Object.values(box)[0]}/value`, { text: files.join('\n') }) },
         async picture() { return Buffer.from(await s('GET', '/screenshot'), 'base64') },
-        async close() { open.delete(sessionId); await s('DELETE', '').catch(() => {}) },
+        close,
       }
     },
   }

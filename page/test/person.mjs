@@ -78,7 +78,7 @@ export function readBook(file) {
 }
 
 /** Runs parts side by side, each with a page and a memory of its own.   parts: { 'name': async ({ p, ok, folder }) => {} } */
-export async function run(parts, { kind = process.argv[2] ?? 'chrome', only = process.argv[3], atOnce = 4, needs = {}, server = {} } = {}) {
+export async function run(parts, { kind = process.argv[2] ?? 'chrome', only = process.argv[3], atOnce = kind === 'firefox' ? 2 : 4, needs = {}, server = {} } = {}) {
   const folder = mkdtempSync(path.join(tmpdir(), 'bothlists-files-')); let bad = 0, good = 0
   const made = spawnSync(PYTHON, ['-I', here('files.py'), folder], { encoding: 'utf8' }); if (made.status !== 0) { console.error(made.stderr); process.exit(1) }
   const s = await serve(server); let b
