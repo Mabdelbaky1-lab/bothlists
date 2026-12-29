@@ -18,8 +18,8 @@ const kinds = browser === 'none' ? [] : [browser, ...(what === 'all' && mac && b
 for (const kind of kinds) {
   for (const [name, file] of [['like a person', 'way.mjs'], ['nothing leaves', 'leaks.mjs'], ['office files', 'office-page.mjs'], ['10,000 rows', 'speed.mjs'], ['every width', 'widths.mjs'], ['the site', 'site.mjs']]) if (kind !== 'webkit' || what === 'browser' || name !== 'the site') add('browser', `${kind}: ${name}`, ...test(file, kind))
 }
-// The Macs of GitHub need twenty times as long as a Mac on a desk.
-const MINUTES = process.env.CI ? 14 : 4
+// The computers of GitHub are slower than one on a desk.
+const MINUTES = process.env.CI ? 8 : 4
 const run = ({ name, command, args }) => new Promise(done => {
   const begin = Date.now(), child = spawn(command, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }); let said = '', late = false
   const clock = setTimeout(() => { late = true; child.kill() }, MINUTES * 60_000)

@@ -13,6 +13,8 @@ final class Page: NSObject, WKNavigationDelegate, WKUIDelegate {
   var loading: Int?, files: [URL] = []
   init(_ w: Double, _ h: Double, _ dark: Bool) {
     let config = WKWebViewConfiguration(); config.websiteDataStore = .nonPersistent()
+    // the system slows hidden pages down, on the Macs of GitHub more than ten times
+    if #available(macOS 14.0, *) { config.preferences.inactiveSchedulingPolicy = .none }
     web = WKWebView(frame: NSRect(x: 0, y: 0, width: w, height: h), configuration: config)
     win = NSWindow(contentRect: web.frame, styleMask: [.borderless], backing: .buffered, defer: false); win.contentView = web
     win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

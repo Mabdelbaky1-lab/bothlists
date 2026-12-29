@@ -36,7 +36,7 @@ jobs:
     name: page in ${{ matrix.browser }}
     needs: build
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 40
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
