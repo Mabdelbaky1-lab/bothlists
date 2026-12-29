@@ -1,0 +1,21 @@
+name: A name was matched wrongly · تطابق خاطئ
+description: Two people were called the same, or one person was not found.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please never write the name of a real person. Change the letters that do not matter for the fault.
+        لا تكتب اسم شخص حقيقي أبدًا. غيّر الحروف التي لا تؤثر في الخطأ.
+  - type: input
+    attributes: { label: 'Name in list A · الاسم في القائمة الأولى' }
+    validations: { required: true }
+  - type: input
+    attributes: { label: 'Name in list B · الاسم في القائمة الثانية' }
+    validations: { required: true }
+  - type: dropdown
+    attributes:
+      label: 'What is right? · ما الصحيح؟'
+      options: ['The same · متطابقان', 'Two different ones · مختلفان', 'Nobody can know, it should ask · لا أحد يعرف، ويجب أن تسأل']
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: 'What did the page say? · ماذا قالت الصفحة؟' }

@@ -1,0 +1,20 @@
+[package]
+name = "lists-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Finds the same people and companies in two lists, in Arabic and Latin letters, and says why."
+
+[lib]
+name = "lists_engine"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "lists-engine"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

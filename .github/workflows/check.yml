@@ -1,0 +1,74 @@
+# Every change: the matcher, the words, the files, and the page in four browsers.
+# The page goes online only from "main", only when all of this is green, and only after the owner has switched it on:
+#   Settings, Pages: source "GitHub Actions".   Settings, Secrets and variables, Actions, Variables: PUBLISH = yes
+# Every foreign step is fixed to one full commit number, so nobody can put another program under the same name.
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: matcher, words, files, one page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - run: rustup target add wasm32-unknown-unknown
+      - run: BROWSER=none ./check.sh
+      - name: The page with its own address, in English and Arabic
+        run: |
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          SITE="https://$owner.github.io/${GITHUB_REPOSITORY#*/}/" node .github/site.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: page, path: dist/, if-no-files-found: error, include-hidden-files: true, retention-days: 7 }
+
+  browser:
+    name: page in ${{ matrix.browser }}
+    needs: build
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, on: ubuntu-24.04 }
+          - { browser: edge, on: ubuntu-24.04 }
+          - { browser: firefox, on: ubuntu-24.04 }
+          - { browser: webkit, on: macos-26 } # Safari's engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: page, path: dist }
+      - run: node page/test/all.mjs browser ${{ matrix.browser }}
+
+  publish:
+    needs: [build, browser]
+    if: vars.PUBLISH == 'yes' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: page, path: dist }
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with: { path: dist/site }
+      - id: go
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
