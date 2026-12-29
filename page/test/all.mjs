@@ -18,14 +18,17 @@ const kinds = browser === 'none' ? [] : [browser, ...(what === 'all' && mac && b
 for (const kind of kinds) {
   for (const [name, file] of [['like a person', 'way.mjs'], ['nothing leaves', 'leaks.mjs'], ['office files', 'office-page.mjs'], ['10,000 rows', 'speed.mjs'], ['every width', 'widths.mjs'], ['the site', 'site.mjs']]) if (kind !== 'webkit' || what === 'browser' || name !== 'the site') add('browser', `${kind}: ${name}`, ...test(file, kind))
 }
+// The Macs of GitHub need twenty times as long as a Mac on a desk.
+const MINUTES = process.env.CI ? 14 : 4
 const run = ({ name, command, args }) => new Promise(done => {
-  const begin = Date.now(), child = spawn(command, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }); let said = ''
-  const clock = setTimeout(() => { said += '\nstopped: longer than 4 minutes'; child.kill() }, 240_000)
+  const begin = Date.now(), child = spawn(command, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] }); let said = '', late = false
+  const clock = setTimeout(() => { late = true; child.kill() }, MINUTES * 60_000)
   for (const out of [child.stdout, child.stderr]) out.on('data', data => { said += data })
   child.on('error', error => { said += error.message }); child.on('close', code => {
     clearTimeout(clock); const lines = said.split('\n').filter(line => line.trim())
     console.log(`${code === 0 ? 'good ' : 'WRONG'} ${((Date.now() - begin) / 1000).toFixed(1).padStart(6)} s  ${name}`)
-    for (const line of code ? lines.filter(line => !/^good /.test(line)).slice(-40) : lines.filter(line => /not run|\bms\b|\d+ right|^\d+ good, 0 wrong/.test(line))) console.log('                ' + line.trim().slice(0, 700))
+    if (late) console.log(`                stopped: longer than ${MINUTES} minutes, ${lines.filter(line => /^good /.test(line)).length} steps were good until then`)
+    for (const line of code !== 0 ? lines.filter(line => !/^good /.test(line)).slice(-40) : lines.filter(line => /not run|\bms\b|\d+ right|^\d+ good, 0 wrong/.test(line))) console.log('                ' + line.trim().slice(0, 700))
     done(code === 0)
   })
 })
