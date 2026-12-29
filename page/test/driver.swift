@@ -43,7 +43,12 @@ func work(_ m: [String: Any]) {
       var tries = 0
       func look() { if p.files.isEmpty { say(id, true) } else if tries > 100 { say(id, nil, "the panel did not open") } else { tries += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { look() } } }
       if let e = e { say(id, nil, "\(e)") } else { look() } }
-  case "size": p.win.setContentSize(NSSize(width: n("w"), height: n("h"))); p.web.frame = NSRect(x: 0, y: 0, width: n("w"), height: n("h")); DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { say(id, true) }
+  case "size": p.win.setContentSize(NSSize(width: n("w"), height: n("h"))); p.web.frame = NSRect(x: 0, y: 0, width: n("w"), height: n("h"))
+    // a slow computer needs its time until the page knows its new width
+    var tries = 0
+    func arrived() { p.web.evaluateJavaScript("innerWidth") { v, _ in
+      if (v as? NSNumber)?.doubleValue == n("w") || tries > 200 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { say(id, true) } } else { tries += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { arrived() } } } }
+    arrived()
   case "picture": p.web.takeSnapshot(with: nil) { img, e in
     if let t = img?.tiffRepresentation, let b = NSBitmapImageRep(data: t), let d = b.representation(using: .png, properties: [:]) { say(id, d.base64EncodedString()) } else { say(id, nil, "\(String(describing: e))") } }
   case "close": pages[at] = nil; say(id, true)

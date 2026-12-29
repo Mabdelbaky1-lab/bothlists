@@ -1,11 +1,12 @@
 // Does anything stick out, get too small or too pale? Every state, eight widths, both languages, light and dark.   node page/test/widths.mjs [browser] [part of a name]
 import path from 'node:path'
+import { pause } from './browser.mjs'
 import { SAY, run } from './person.mjs'
 // 305 is a window of 320 with a classic scroll bar, as on Linux and on many Windows computers
 const WIDTHS = [305, 320, 390, 600, 768, 900, 1100, 1360, 1920]
 const LOOK = `
 const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth, out = [], who = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '')) + ' "' + flat(e.innerText ?? '').slice(0, 30) + '"'
-if (wide > 0) out.push('sticks out by ' + wide)
+if (wide > 0) out.push('sticks out by ' + wide + ' of ' + innerWidth + ': ' + $$('#app *').filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > document.documentElement.clientWidth + .5 || r.left < -.5) }).slice(-3).map(who).join(', '))
 const letters = e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())
 const light = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }
 const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), known = new Map
@@ -27,7 +28,7 @@ return [...new Set(out)]`
 const parts = {}
 for (const lang of ['en', 'ar']) for (const dark of [false, true]) parts[`${lang}, ${dark ? 'dark' : 'light'}`] = async ({ person, ok, folder }) => {
   const p = await person({ lang, dark })
-  const all = async (state, widths = WIDTHS) => { for (const w of widths) { await p.page.size(w, 860); ok(`${state}, ${w} wide`, await p.js(LOOK), []) } }
+  const all = async (state, widths = WIDTHS) => { for (const w of widths) { await p.page.size(w, 860); let seen = await p.js(LOOK); if (seen.length) { await pause(600); seen = await p.js(LOOK) } /* only what stays counts, not a picture in between */ ok(`${state}, ${w} wide`, seen, []) } }
   await all('start')
   await p.press(SAY.paste, '#half-a'); await all('paste', [305, 320, 768, 1360]); await p.press(SAY.cancel, '#half-a')
   await p.page.file('#file-b', path.join(folder, 'old.xls')); await p.js(`await until(() => $('#half-b .error'))`); await all('wrong file', [305, 320, 768])
